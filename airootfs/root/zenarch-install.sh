@@ -4,6 +4,7 @@
 # Arch Linux based distribution - Script installer
 #
 set -e
+set -o pipefail
 
 # ─────────────────────────────────────────
 #  Colors
@@ -131,7 +132,7 @@ partition_disk() {
     sgdisk --zap-all "$DISK" &>/dev/null
     sgdisk -n 1:0:+512M -t 1:ef00 -c 1:"EFI"  "$DISK" &>/dev/null
     sgdisk -n 2:0:0     -t 2:8300 -c 2:"ROOT" "$DISK" &>/dev/null
-    partprobe "$DISK" 2>/dev/null; sleep 1
+    partprobe "$DISK" 2>/dev/null || true; sleep 2
 
     success "Partitioned: EFI(512M) + ROOT(remaining)"
 }
@@ -185,6 +186,7 @@ install_base() {
     pacstrap -K /mnt \
         base base-devel \
         linux linux-headers linux-firmware \
+        intel-ucode amd-ucode \
         btrfs-progs \
         networkmanager \
         nano vim \
@@ -194,7 +196,7 @@ install_base() {
         man-db man-pages \
         reflector \
         htop \
-        curl wget git 2>&1 | tail -5
+        curl wget git 2>&1 | grep -v "^$" | tail -10 || true
 
     success "Base system installed"
 }
@@ -204,12 +206,22 @@ install_kde() {
 
     arch-chroot /mnt pacman -S --noconfirm --needed \
         plasma-meta \
-        plasma-login-manager \
         pipewire pipewire-alsa pipewire-pulse pipewire-jack wireplumber \
         xdg-user-dirs xdg-desktop-portal xdg-desktop-portal-kde \
         dolphin konsole kate ark gwenview \
         firefox \
-        noto-fonts noto-fonts-emoji 2>&1 | tail -5
+        noto-fonts noto-fonts-emoji 2>&1 | grep -v "^$" | tail -10 || true
+
+    # Plasma Login Manager — verificar disponibilidade
+    # Pode estar em AUR dependendo da versão do Arch
+    if arch-chroot /mnt pacman -Si plasma-login-manager &>/dev/null; then
+        arch-chroot /mnt pacman -S --noconfirm --needed plasma-login-manager
+        DISPLAY_MANAGER="plasma-login-manager"
+    else
+        warn "plasma-login-manager not found in repos, falling back to sddm"
+        arch-chroot /mnt pacman -S --noconfirm --needed sddm
+        DISPLAY_MANAGER="sddm"
+    fi
 
     success "KDE Plasma installed"
 }
@@ -274,13 +286,17 @@ default_entry=1
     protocol=linux
     kernel_path=boot():/vmlinuz-linux
     cmdline=root=UUID=${ROOT_UUID} rootflags=subvol=@ rw quiet loglevel=3 splash
+    module_path=boot():/intel-ucode.img
+    module_path=boot():/amd-ucode.img
     module_path=boot():/initramfs-linux.img
 
 /:ZenArch Linux (fallback)
-    comment=ZenArch Linux - Fallback
+    comment=ZenArch Linux - Fallback initramfs
     protocol=linux
     kernel_path=boot():/vmlinuz-linux
     cmdline=root=UUID=${ROOT_UUID} rootflags=subvol=@ rw
+    module_path=boot():/intel-ucode.img
+    module_path=boot():/amd-ucode.img
     module_path=boot():/initramfs-linux-fallback.img
 EOF
 
@@ -301,10 +317,10 @@ create_user() {
 enable_services() {
     info "Enabling system services..."
 
-    arch-chroot /mnt systemctl enable NetworkManager       &>/dev/null
-    arch-chroot /mnt systemctl enable plasma-login-manager &>/dev/null
+    arch-chroot /mnt systemctl enable NetworkManager &>/dev/null
+    arch-chroot /mnt systemctl enable "${DISPLAY_MANAGER}" &>/dev/null
 
-    success "Services enabled: NetworkManager, plasma-login-manager"
+    success "Services enabled: NetworkManager, ${DISPLAY_MANAGER}"
 }
 
 finish() {

@@ -5,6 +5,8 @@ linux
 linux-headers
 linux-firmware
 mkinitcpio
+intel-ucode
+amd-ucode
 
 # Filesystem
 btrfs-progs
@@ -47,7 +49,6 @@ git
 curl
 wget
 sudo
-archiso
 parted
 util-linux
 gptfdisk
