@@ -1,0 +1,56 @@
+# Base system
+base
+base-devel
+linux
+linux-headers
+linux-firmware
+mkinitcpio
+
+# Filesystem
+btrfs-progs
+dosfstools
+e2fsprogs
+
+# Bootloader
+limine
+
+# Network
+networkmanager
+network-manager-applet
+
+# Audio
+pipewire
+pipewire-alsa
+pipewire-pulse
+pipewire-jack
+wireplumber
+
+# KDE Plasma
+plasma-meta
+plasma-login-manager
+xdg-user-dirs
+xdg-desktop-portal
+xdg-desktop-portal-kde
+
+# Applications
+dolphin
+konsole
+kate
+firefox
+ark
+gwenview
+
+# Utilities
+nano
+vim
+git
+curl
+wget
+sudo
+archiso
+parted
+util-linux
+gptfdisk
+reflector
+htop
+man-db
