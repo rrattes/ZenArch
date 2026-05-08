@@ -17,5 +17,6 @@ file_permissions=(
   ["/etc/shadow"]="0:0:400"
   ["/root"]="0:0:750"
   ["/root/zenarch-install.sh"]="0:0:755"
+  ["/root/.config/autostart/zenarch-installer.desktop"]="0:0:644"
   ["/usr/local/bin/zenarch-install"]="0:0:755"
 )

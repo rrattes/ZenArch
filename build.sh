@@ -61,22 +61,22 @@ install_limine_bootloader() {
     info "Extracting ISO contents..."
     xorriso -osirrox on -indev "$base_iso" -extract / "$work_iso" 2>/dev/null
 
-    # Setup Limine EFI
-    info "Setting up Limine EFI..."
-    mkdir -p "$work_iso/EFI/BOOT"
+    # Setup Limine
+    info "Setting up Limine bootloader for ISO..."
     mkdir -p "$work_iso/limine"
 
-    cp /usr/share/limine/BOOTX64.EFI "$work_iso/EFI/BOOT/BOOTX64.EFI"
+    # limine-uefi-cd.bin é o binário correto para boot UEFI em ISO/CD
+    # BOOTX64.EFI é para sistemas instalados — não para ISO boot
+    cp /usr/share/limine/limine-uefi-cd.bin "$work_iso/limine/"
 
-    # Get kernel cmdline label
+    # Get ISO label
     ISO_LABEL="ZENARCH_$(date +%Y%m)"
 
     # Create Limine config
+    # boot() em ISO aponta para a raiz do ISO
     cat > "$work_iso/limine/limine.conf" <<EOF
 timeout=5
 default_entry=1
-interface_resolution=1920x1080
-term_background=000000
 
 /:ZenArch Linux Live
     comment=ZenArch Linux - Live Environment
@@ -93,19 +93,19 @@ term_background=000000
     module_path=boot():/arch/boot/x86_64/initramfs-linux-fallback.img
 EOF
 
-    # Repack ISO with Limine
-    info "Repacking ISO with Limine..."
+    # Repack ISO com Limine UEFI CD
+    # --efi-boot-part --efi-boot-image: cria partição EFI GPT dentro do ISO
+    # --protective-msdos-label: MBR protetora (padrão UEFI)
+    info "Repacking ISO with Limine UEFI bootloader..."
     xorriso -as mkisofs \
         -iso-level 3 \
         -full-iso9660-filenames \
         -volid "$ISO_LABEL" \
         -appid "ZenArch Linux" \
         -publisher "ZenArch" \
-        -no-emul-boot \
-        -eltorito-alt-boot \
-        -e EFI/BOOT/BOOTX64.EFI \
-        -no-emul-boot \
-        -isohybrid-gpt-basdat \
+        --efi-boot limine/limine-uefi-cd.bin \
+        -efi-boot-part --efi-boot-image \
+        --protective-msdos-label \
         -o "$final_iso" \
         "$work_iso" 2>/dev/null
 

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ZenArch Installer
+Comment=Start the ZenArch installation
+Exec=konsole --noclose -e /root/zenarch-install.sh
+Icon=system-software-install
+Terminal=false
+X-KDE-AutostartPhase=2

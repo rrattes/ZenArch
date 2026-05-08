@@ -162,13 +162,15 @@ mount_partitions() {
     local OPTS="noatime,compress=zstd:1,space_cache=v2,autodefrag"
 
     mount -o "${OPTS},subvol=@"          "$ROOT" /mnt
-    mkdir -p /mnt/{home,.snapshots,var/log,var/cache/pacman/pkg,boot/efi}
+    mkdir -p /mnt/{home,.snapshots,var/log,var/cache/pacman/pkg,boot}
 
     mount -o "${OPTS},subvol=@home"      "$ROOT" /mnt/home
     mount -o "${OPTS},subvol=@snapshots" "$ROOT" /mnt/.snapshots
     mount -o "${OPTS},subvol=@var_log"   "$ROOT" /mnt/var/log
     mount -o "${OPTS},subvol=@var_cache" "$ROOT" /mnt/var/cache/pacman/pkg
-    mount "$EFI" /mnt/boot/efi
+    # EFI montada em /boot — kernel (vmlinuz, initramfs) vai direto para FAT32
+    # assim o Limine encontra tudo via boot():/vmlinuz-linux
+    mount "$EFI" /mnt/boot
 
     success "Filesystems mounted"
 }
@@ -255,28 +257,31 @@ configure_limine() {
     local ROOT_UUID
     ROOT_UUID=$(blkid -s UUID -o value "$ROOT")
 
-    mkdir -p /mnt/boot/efi/EFI/BOOT
-    mkdir -p /mnt/boot/efi/limine
+    # EFI está montada em /mnt/boot (FAT32)
+    # Kernel/initramfs são instalados em /mnt/boot pelo pacstrap
+    # Limine busca via boot():/ que aponta para a partição EFI
+    mkdir -p /mnt/boot/EFI/BOOT
+    mkdir -p /mnt/boot/limine
 
-    cp /mnt/usr/share/limine/BOOTX64.EFI /mnt/boot/efi/EFI/BOOT/BOOTX64.EFI
+    cp /mnt/usr/share/limine/BOOTX64.EFI /mnt/boot/EFI/BOOT/BOOTX64.EFI
 
-    cat > /mnt/boot/efi/limine/limine.conf <<EOF
+    cat > /mnt/boot/limine/limine.conf <<EOF
 timeout=5
 default_entry=1
 
 /:ZenArch Linux
     comment=ZenArch Linux
     protocol=linux
-    kernel_path=boot():/boot/vmlinuz-linux
+    kernel_path=boot():/vmlinuz-linux
     cmdline=root=UUID=${ROOT_UUID} rootflags=subvol=@ rw quiet loglevel=3 splash
-    module_path=boot():/boot/initramfs-linux.img
+    module_path=boot():/initramfs-linux.img
 
 /:ZenArch Linux (fallback)
     comment=ZenArch Linux - Fallback
     protocol=linux
-    kernel_path=boot():/boot/vmlinuz-linux
+    kernel_path=boot():/vmlinuz-linux
     cmdline=root=UUID=${ROOT_UUID} rootflags=subvol=@ rw
-    module_path=boot():/boot/initramfs-linux-fallback.img
+    module_path=boot():/initramfs-linux-fallback.img
 EOF
 
     success "Limine configured"
